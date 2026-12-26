@@ -90,6 +90,15 @@
       {% endfor %}
     </ul>
 
+    <div class="small text-muted mb-1">Rejected raw frames</div>
+    <ul id="rejected-list" class="list-unstyled small mb-3" style="max-height:220px;overflow-y:auto">
+      {% for frame in period.progress.rejected %}
+      <li><code>{{ frame.filename }}</code> &mdash; {{ frame.reason }} ({{ frame.action }})</li>
+      {% empty %}
+      <li class="text-muted">(none)</li>
+      {% endfor %}
+    </ul>
+
     <div class="d-flex justify-content-between small text-muted mb-1">
       <span>Science frames</span>
       <span id="frames-progress-text">{{ frames_done }} / {{ frames_total }}</span>
@@ -151,6 +160,18 @@
     }
   }
 
+  function renderRejected(rejected) {
+    const list = document.getElementById("rejected-list");
+    if (rejected.length === 0) return;
+    list.replaceChildren(...rejected.map((r) => {
+      const li = document.createElement("li");
+      const name = document.createElement("code");
+      name.textContent = r.filename;
+      li.append(name, ` \u2014 ${r.reason} (${r.action})`);
+      return li;
+    }));
+  }
+
   async function poll() {
     let data;
     try {
@@ -178,6 +199,7 @@
       renderCalibs(calibs);
       calibCount = calibs.length;
     }
+    renderRejected(progress.rejected || []);
     const percent = total ? Math.round((items.length / total) * 100) : 0;
     progressBar.style.width = `${percent}%`;
     progressBar.setAttribute("aria-valuenow", percent);

@@ -8,7 +8,7 @@ from celery import shared_task
 from django.utils import timezone as dj_timezone
 
 from pyobs.object import create_object
-from pyobs.utils.pipeline import MasterCalibCreated, ProgressEvent, ScienceFrameProcessed
+from pyobs.utils.pipeline import MasterCalibCreated, ProgressEvent, RawFrameRejected, ScienceFrameProcessed
 from reduction.models import ReductionPeriod
 
 log = logging.getLogger(__name__)
@@ -115,7 +115,7 @@ class _LogCollector(logging.Handler):
 
 class _ProgressCollector:
     """Accumulates structured progress events from Reduction (master calibs created,
-    science frames processed); flushed to the DB via the same shared _Flusher as
+    science frames processed, raw calibration frames rejected); flushed to the DB via the same shared _Flusher as
     _LogCollector's logs (see _Flusher's docstring for why they share one flush thread).
 
     Starts empty every run, unlike _LogCollector's logs (which carry prior_logs forward)
@@ -126,10 +126,11 @@ class _ProgressCollector:
         self._flusher = flusher
         self.calibs: list[dict] = []
         self.frames: dict = {"total": 0, "items": []}
+        self.rejected: list[dict] = []
 
     @property
     def data(self) -> dict:
-        return {"calibs": self.calibs, "frames": self.frames}
+        return {"calibs": self.calibs, "frames": self.frames, "rejected": self.rejected}
 
     def on_progress(self, event: ProgressEvent) -> None:
         if isinstance(event, MasterCalibCreated):
@@ -146,6 +147,15 @@ class _ProgressCollector:
                     "exptime": None if event.exptime is None else round(event.exptime),
                 }
             )
+        elif isinstance(event, RawFrameRejected):
+            # one text for what happened, so template and JS poller can't disagree
+            if not event.dropped:
+                action = "only reported"
+            elif event.flagged:
+                action = "marked invalid"
+            else:
+                action = "left out, not marked in archive"
+            self.rejected.append({"filename": event.filename, "reason": event.reason, "action": action})
         elif isinstance(event, ScienceFrameProcessed):
             self.frames["total"] = event.total
             self.frames["items"].append(

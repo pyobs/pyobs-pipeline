@@ -45,7 +45,7 @@ class Pipeline(models.Model):
     description = models.TextField(blank=True)
     # kwargs for the top-level reduction object: min_flats, filenames_calib,
     # create_calibs, calib_science, dark_exptime_tolerance, store_uncertainty,
-    # store_mask
+    # store_mask, flag_invalid_frames, flat_limits, level_max_sigma, level_min_offset
     period_config = models.JSONField(default=dict, blank=True)
 
     def __str__(self) -> str:
