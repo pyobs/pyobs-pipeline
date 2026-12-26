@@ -117,5 +117,5 @@ class PipelineForm(forms.ModelForm):
             "period_config": forms.Textarea(attrs={"class": "form-control font-monospace", "rows": 4}),
         }
         help_texts = {
-            "period_config": "kwargs for the top-level reduction object, e.g. min_flats, filenames_calib, create_calibs, calib_science, dark_exptime_tolerance, store_uncertainty, store_mask (UNCERT/MASK extensions are stripped from all stored files unless set; needs pyobs-core >= 2.46 and an archive upload limit above ~160 MB)",
+            "period_config": "kwargs for the top-level reduction object, e.g. min_flats, filenames_calib, create_calibs, calib_science, dark_exptime_tolerance, flag_invalid_frames (default true: bad raw bias, dark and flat frames are marked invalid in the archive), flat_limits, e.g. {\"gf01\": [5000, 50000]}, level_max_sigma, level_min_offset, store_uncertainty, store_mask (UNCERT/MASK extensions are stripped from all stored files unless set; needs pyobs-core >= 2.46 and an archive upload limit above ~160 MB)",
         }

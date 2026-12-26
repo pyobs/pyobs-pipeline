@@ -2632,7 +2632,7 @@ wheels = [
 
 [[package]]
 name = "pyobs-core"
-version = "2.51.1"
+version = "2.55.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -2651,9 +2651,9 @@ dependencies = [
     { name = "slixmpp" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2d/7f/c4b5af3698acc65c44293397813998a17dee4adf575e9c5060e9cc661240/pyobs_core-2.51.1.tar.gz", hash = "sha256:c91940f90139b6918be65939c90f78beda42c999fa3d3a42e3aaab886ef012e9", size = 542851, upload-time = "2026-12-21T23:00:31.05Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/80/b6/32d274f746047b831ed3fe2566c53adff37caa2cc7486cede32e94f91674/pyobs_core-2.55.0.tar.gz", hash = "sha256:a282cbbeeae6ac8c33f30174a7d397f635c720c62a4987d1f87fed29d2eb60ee", size = 551010, upload-time = "2026-12-26T22:20:57.339Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/05/48/446029a56af6216c567d059ea19dda68c70cfa4bbfcdae35d836188a64e4/pyobs_core-2.51.1-py3-none-any.whl", hash = "sha256:796d7dd673e647b641985a3d675c8d0c75340d9e67b58bcd252753ef6eaa960d", size = 798274, upload-time = "2026-12-21T23:00:28.969Z" },
+    { url = "https://files.pythonhosted.org/packages/d8/4f/4f2169de4a3442729301b2a3a8246c89256f1395b8e22f5e7f71f4d6b080/pyobs_core-2.55.0-py3-none-any.whl", hash = "sha256:4adda1b1b323fc2bbfd8eb39b482b414e38d9463bbd57be2ed5f4edd048ac389", size = 807390, upload-time = "2026-12-26T22:20:55.696Z" },
 ]
 
 [package.optional-dependencies]
@@ -2712,7 +2712,7 @@ requires-dist = [
     { name = "django", specifier = ">=5.2" },
     { name = "gunicorn", specifier = ">=23.0" },
     { name = "pyobs-auth", specifier = ">=2.1.0" },
-    { name = "pyobs-core", extras = ["full"], specifier = ">=2.51.1" },
+    { name = "pyobs-core", extras = ["full"], specifier = ">=2.55.0" },
     { name = "redis", specifier = ">=5.2" },
     { name = "whitenoise", specifier = ">=6.8" },
 ]

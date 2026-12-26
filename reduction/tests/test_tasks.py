@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, patch
 from django.test import TestCase, TransactionTestCase
 
 from pyobs.utils.enums import ImageType
-from pyobs.utils.pipeline import MasterCalibCreated, ReductionResult, ScienceFrameProcessed
+from pyobs.utils.pipeline import MasterCalibCreated, RawFrameRejected, ReductionResult, ScienceFrameProcessed
 from reduction.models import Pipeline, PipelineStep, ReductionPeriod, Site, SitePipeline
 from reduction.tasks import _Flusher, _LogCollector, _ProgressCollector, build_reduction_config, reduce_period
 
@@ -277,6 +277,18 @@ class FlusherTests(TransactionTestCase):
             first_thread = flusher._flush_thread
             handler.emit(logging.LogRecord("t", logging.INFO, "", 0, "second", None, None))
             self.assertIs(flusher._flush_thread, first_thread)  # no new flush triggered
+
+    def test_on_progress_collects_rejected_raw_frames(self):
+        _handler, progress, _flusher = self._make_flusher_pair()
+        for dropped, flagged in [(True, True), (True, False), (False, False)]:
+            progress.on_progress(
+                RawFrameRejected(ImageType.DARK, "cam1", "1x1", None, 60.0, "dark.fits", "auto: bad", dropped, flagged)
+            )
+
+        self.assertEqual(
+            [r["action"] for r in progress.data["rejected"]],
+            ["marked invalid", "left out, not marked in archive", "only reported"],
+        )
 
     def test_on_progress_accumulates_calibs_and_frames(self):
         _handler, progress, _flusher = self._make_flusher_pair()
