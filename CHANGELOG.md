@@ -9,7 +9,7 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
-- Show raw calibration frames rejected by the reduction's level checks on the period page. Needs a pyobs-core release with these checks.
+- Show raw calibration frames rejected by the reduction's level checks on the period page. Requires pyobs-core 2.55.0, which by default marks bad raw bias and dark frames invalid in the archive.
 
 ## [2.2.2] - 2026-10-04
 
