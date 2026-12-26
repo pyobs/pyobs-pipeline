@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Entries for releases before this file existed were generated from commit subjects.
 
+## [Unreleased]
+
+- Show raw calibration frames rejected by the reduction's level checks on the period page. Needs a pyobs-core release with these checks.
+
 ## [2.2.2] - 2026-10-04
 
 - Add MIT LICENSE
