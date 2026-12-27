@@ -94,14 +94,15 @@ def warning_lines(text: str) -> str:
     """The warnings and errors of a log, with the lines that belong to them.
 
     Lines without a time and level are part of the record before (a traceback logged with it), except
-    for what reduce_period and period_actions add on their own: the final traceback and "[manual]" notes.
+    for what reduce_period and period_actions add on their own: the final traceback, "[manual]" and
+    "[worker]" notes.
     """
     kept = []
     keep = False
     for line in text.splitlines():
         if record := _LOG_RECORD.match(line):
             keep = record.group(1) in _WARNING_LEVELS
-        elif line.startswith(("Traceback ", "[manual]")):
+        elif line.startswith(("Traceback ", "[manual]", "[worker]")):
             keep = True
         if keep:
             kept.append(line)

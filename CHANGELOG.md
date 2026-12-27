@@ -9,6 +9,7 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+- Fix stopped runs going back to "running": the terminated task wrote its old status over the "cancelled" set by Stop. A run terminated for another reason is now marked as failed.
 - Add a read-only JSON API for the pyobs app (`/api/app/`, `/api/periods/`), with a Keycloak access token or a login. Requests to `/api/` without a login get a 401 instead of the login page.
 - Show how master calibration frames compare with those of other nights on the period page, and highlight deviating ones. Off until `level_history_limits` or `flat_history_limits` is set in a pipeline's period config. Requires pyobs-core 2.56.0.
 - Show raw calibration frames rejected by the reduction's level checks on the period page. Requires pyobs-core 2.55.0, which by default marks bad raw bias and dark frames invalid in the archive.
