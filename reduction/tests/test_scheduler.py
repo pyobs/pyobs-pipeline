@@ -1,6 +1,8 @@
 import datetime as dt
 from unittest.mock import patch
 
+from astropy.time import Time
+from astropy.utils import iers
 from django.test import TestCase, override_settings
 
 from reduction.models import Pipeline, PipelineStep, ReductionPeriod, Site, SitePipeline
@@ -52,6 +54,19 @@ class TurnoverTests(TestCase):
         now = dt.datetime(2026, 8, 9, 12, 0, tzinfo=dt.timezone.utc)
         dates = get_missing_period_dates(site, since=dt.date(2026, 8, 9), max_days=7, now=now)
         self.assertEqual(dates, [])
+
+    def test_no_iers_download_with_an_old_table(self):
+        site = Site(name="t", lat=51.56, lon=9.94, timezone="Europe/Berlin", trigger_type="sunrise", delay_hours=3.0)
+        now = dt.datetime.now(dt.timezone.utc)
+        old = {"predictive_mjd": Time.now().mjd - 100}
+        with (
+            patch.dict(iers.IERS_Auto.open().meta, old),
+            patch("astropy.utils.iers.iers.download_file", side_effect=OSError("server is down")) as download,
+        ):
+            self.assertGreater(get_next_turnover(site, now=now), now)
+            get_period_label(site, at=now)
+        download.assert_not_called()
+        self.assertTrue(iers.conf.auto_download)  # unchanged for the reductions
 
 
 class DbSchedulerTests(TestCase):
