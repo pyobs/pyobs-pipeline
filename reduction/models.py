@@ -45,7 +45,8 @@ class Pipeline(models.Model):
     description = models.TextField(blank=True)
     # kwargs for the top-level reduction object: min_flats, filenames_calib,
     # create_calibs, calib_science, dark_exptime_tolerance, store_uncertainty,
-    # store_mask, flag_invalid_frames, flat_limits, level_max_sigma, level_min_offset
+    # store_mask, flag_invalid_frames, flat_limits, level_max_sigma, level_min_offset,
+    # level_history_limits, level_history_min_nights, flat_history_limits
     period_config = models.JSONField(default=dict, blank=True)
 
     def __str__(self) -> str:
@@ -106,7 +107,8 @@ class ReductionPeriod(models.Model):
     date = models.DateField()
     status = models.CharField(max_length=22, choices=STATUS_CHOICES, default="PENDING")
     logs = models.TextField(blank=True)
-    # {"calibs": [{"image_type", "instrument", "binning", "filter", "filename", "exptime"}, ...],
+    # {"calibs": [{"image_type", "instrument", "binning", "filter", "filename", "exptime",
+    #             "check", "deviates"}, ...],
     #  "frames": {"total": int, "items": [{"index", "filename", "status", "error"}, ...]}}
     progress = models.JSONField(default=dict, blank=True)
     started_at = models.DateTimeField(null=True, blank=True)

@@ -437,6 +437,24 @@ class PeriodViewTests(AuthenticatedTestCase):
         self.assertEqual(response.context["frames_total"], 4)
         self.assertEqual(response.context["frames_percent"], 50)
 
+    def test_period_detail_highlights_deviating_masters(self):
+        progress = {
+            "calibs": [
+                {"filename": "old.fits"},
+                {"filename": "bias.fits", "check": "level 17 ADU: ok", "deviates": False},
+                {"filename": "flat.fits", "check": "change +1%: DEVIATES", "deviates": True},
+            ]
+        }
+        period = ReductionPeriod.objects.create(
+            site=self._make_site_with_pipeline(), date=dt.date(2026, 8, 1), status="COMPLETED", progress=progress
+        )
+
+        response = self.client.get(reverse("period_detail", args=[period.pk]))
+
+        self.assertContains(response, "level 17 ADU: ok")
+        self.assertContains(response, "change +1%: DEVIATES")
+        self.assertContains(response, '<span class="badge text-bg-warning">check</span>', count=1)
+
     def test_period_detail_frames_percent_zero_when_no_progress_yet(self):
         site = self._make_site_with_pipeline()
         period = ReductionPeriod.objects.create(site=site, date=dt.date(2026, 8, 1), status="PENDING")
