@@ -9,6 +9,7 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+- Show how master calibration frames compare with those of other nights on the period page, and highlight deviating ones. Off until `level_history_limits` or `flat_history_limits` is set in a pipeline's period config. Requires pyobs-core 2.56.0.
 - Show raw calibration frames rejected by the reduction's level checks on the period page. Requires pyobs-core 2.55.0, which by default marks bad raw bias and dark frames invalid in the archive.
 
 ## [2.2.2] - 2026-10-04
