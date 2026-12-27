@@ -9,6 +9,8 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+## [2.5.3] - 2026-12-27
+
 - Require pyobs-core 2.56.2, which fixes wrong uncertainties for integer raw frames without a master bias, if `DET-GAIN` is an integer.
 
 ## [2.5.2] - 2026-12-27
