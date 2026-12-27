@@ -9,6 +9,8 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+- Require pyobs-core 2.56.2, which fixes wrong uncertainties for integer raw frames without a master bias, if `DET-GAIN` is an integer.
+
 ## [2.5.2] - 2026-12-27
 
 - Fix astropy and ccdproc messages showing up twice in the log of a run, the second time as a `celery.redirected` warning whatever their level was.
