@@ -1,8 +1,11 @@
+import logging
 import os
 from typing import Any
 
 from celery import Celery
-from celery.signals import after_setup_logger
+from celery.signals import after_setup_logger, worker_init
+
+log = logging.getLogger(__name__)
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "pyobs_pipeline.settings")
 
@@ -21,3 +24,17 @@ def remove_astropy_console_handler(**kwargs: Any) -> None:
     for handler in log.handlers[:]:
         if isinstance(handler, StreamHandler):
             log.removeHandler(handler)
+
+
+@worker_init.connect
+def fail_orphaned_runs(**kwargs: Any) -> None:
+    """Runs that were killed with the last worker, before it accepts new ones. When a container is stopped, Celery
+    waits for the running tasks without telling them, until Docker kills everything, so they can't do it themselves."""
+    from django.db import connection
+
+    from reduction.period_actions import fail_orphaned_periods
+
+    count = fail_orphaned_periods()
+    if count:
+        log.warning("%d runs were killed with the last worker, marked as failed.", count)
+    connection.close()  # the worker processes are forked from this one
