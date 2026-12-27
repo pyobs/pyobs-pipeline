@@ -145,6 +145,9 @@ class _ProgressCollector:
                     # server-rendered template and the JS poller (period_detail.html) can't
                     # disagree on a half-second boundary by using different rounding rules.
                     "exptime": None if event.exptime is None else round(event.exptime),
+                    # comparison with the masters of other nights, None if not configured
+                    "check": event.check,
+                    "deviates": event.deviates,
                 }
             )
         elif isinstance(event, RawFrameRejected):

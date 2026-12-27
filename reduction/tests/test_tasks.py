@@ -290,6 +290,15 @@ class FlusherTests(TransactionTestCase):
             ["marked invalid", "left out, not marked in archive", "only reported"],
         )
 
+    def test_on_progress_keeps_check_of_masters(self):
+        _handler, progress, _flusher = self._make_flusher_pair()
+        progress.on_progress(MasterCalibCreated(ImageType.BIAS, "cam1", "1x1", None, "bias.fits"))
+        progress.on_progress(
+            MasterCalibCreated(ImageType.SKYFLAT, "cam1", "1x1", "r", "flat.fits", check="change +1%", deviates=True)
+        )
+
+        self.assertEqual([(c["check"], c["deviates"]) for c in progress.calibs], [(None, False), ("change +1%", True)])
+
     def test_on_progress_accumulates_calibs_and_frames(self):
         _handler, progress, _flusher = self._make_flusher_pair()
         progress.on_progress(MasterCalibCreated(ImageType.BIAS, "cam1", "1x1", None, "bias.fits"))
