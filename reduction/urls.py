@@ -1,6 +1,6 @@
 from django.urls import path
 
-from reduction import views
+from reduction import api, views
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
@@ -25,4 +25,10 @@ urlpatterns = [
     path("periods/<int:pk>/reset/", views.period_reset, name="period_reset"),
     path("periods/<int:pk>/restart/", views.period_restart, name="period_restart"),
     path("periods/<int:pk>/api/status/", views.period_status_api, name="period_status_api"),
+    # For the pyobs app, see reduction/api.py. A new name here is not open to a token by itself, see
+    # reduction.middleware.BEARER_ALLOWED_URL_NAMES.
+    path("api/app/", api.api_app, name="api_app"),
+    path("api/periods/", api.api_periods, name="api_periods"),
+    path("api/periods/<int:pk>/", api.api_period, name="api_period"),
+    path("api/periods/<int:pk>/log/", api.api_period_log, name="api_period_log"),
 ]

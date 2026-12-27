@@ -65,7 +65,7 @@ def logout_view(request):
     return redirect("/login/")
 
 
-def _latest_periods():
+def latest_periods():
     """ReductionPeriod queryset collapsed to the latest attempt per site+date.
 
     A restart never overwrites a row, it creates a new one for the same site+date (see
@@ -109,7 +109,7 @@ def dashboard(request):
             }
         )
 
-    recent_periods = _latest_periods().select_related("site").order_by("-date", "-id")[:10]
+    recent_periods = latest_periods().select_related("site").order_by("-date", "-id")[:10]
     return render(
         request,
         "reduction/dashboard.html",
@@ -391,7 +391,7 @@ def period_list(request):
     show_history = request.GET.get("history") == "1"
 
     if not show_history:
-        periods = periods.filter(pk__in=_latest_periods().values("pk"))
+        periods = periods.filter(pk__in=latest_periods().values("pk"))
 
     if site_filter:
         periods = periods.filter(site__name=site_filter)
