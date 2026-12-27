@@ -29,6 +29,8 @@ MIDDLEWARE = [
     # docs/source/configuration.rst and pyobs-core's specs/design/shared-authz-keycloak.md.
     "pyobs_auth.middleware.KeycloakSessionRefreshMiddleware",
     "django.middleware.common.CommonMiddleware",
+    # Keycloak access tokens (the app): before the login gate, which it replaces for a token
+    "reduction.middleware.BearerAuthMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "reduction.middleware.LoginRequiredMiddleware",
