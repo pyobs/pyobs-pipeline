@@ -1,5 +1,7 @@
 import datetime as dt
 import logging
+import os
+import signal
 from unittest.mock import AsyncMock, patch
 
 from django.test import TestCase, TransactionTestCase
@@ -7,6 +9,7 @@ from django.test import TestCase, TransactionTestCase
 from pyobs.utils.enums import ImageType
 from pyobs.utils.pipeline import MasterCalibCreated, RawFrameRejected, ReductionResult, ScienceFrameProcessed
 from reduction.models import Pipeline, PipelineStep, ReductionPeriod, Site, SitePipeline
+from reduction.period_actions import reset_period, stop_period
 from reduction.tasks import _Flusher, _LogCollector, _ProgressCollector, build_reduction_config, reduce_period
 
 
@@ -214,6 +217,93 @@ class ReducePeriodTaskTests(TestCase):
         self.assertEqual(seen_status["status"], "RUNNING")
 
 
+class TerminatedRunTests(TestCase):
+    """A run that is killed (SIGTERM raises SystemExit in Celery's worker process) must not write its
+    old status over what Stop, Reset or a new Start have set in the meantime."""
+
+    def setUp(self):
+        self.site = Site.objects.create(name="S1", lat=0, lon=0, timezone="UTC")
+        pipeline = Pipeline.objects.create(name="P1")
+        PipelineStep.objects.create(pipeline=pipeline, order=0, step_class="pyobs.images.processors.image.Flip")
+        SitePipeline.objects.create(
+            site=self.site,
+            pipeline=pipeline,
+            input_type="local",
+            input_config={"path": "/tmp/a"},
+            output_type="local",
+            output_config={"path": "/tmp/b"},
+        )
+        self.period = ReductionPeriod.objects.create(site=self.site, date=dt.date(2026, 8, 1), status="QUEUED")
+
+    def run_and(self, action, error=SystemExit(0)):
+        """Run the task; `action` happens to the row while it is running, then the run ends with `error`."""
+
+        def run(_coroutine):
+            action(ReductionPeriod.objects.get(pk=self.period.pk))
+            if error is not None:
+                raise error
+            return ReductionResult(frames_calibrated=1, frames_failed=0, calibs_failed=0)
+
+        # not in a real event loop: Django opens another connection there, which can't see this test's data
+        with patch("reduction.tasks.create_object"), patch("reduction.tasks.asyncio.run", side_effect=run):
+            if isinstance(error, SystemExit):
+                with self.assertRaises(SystemExit):
+                    reduce_period(self.site.id, self.period.id)
+            else:
+                reduce_period(self.site.id, self.period.id)
+        self.period.refresh_from_db()
+
+    def stop(self, period):
+        # the direct call has no task id, so nothing is revoked
+        self.assertEqual(period.status, "RUNNING")
+        stop_period(period)
+
+    def test_stopped_run_stays_cancelled(self):
+        self.run_and(self.stop)
+        self.assertEqual(self.period.status, "CANCELLED")
+        self.assertIn("Cancelled by operator (stop)", self.period.logs)
+        self.assertNotIn("[worker]", self.period.logs)
+
+    def test_reset_run_stays_cancelled_however_it_ends(self):
+        for error in (SystemExit(0), ValueError("broken"), None):
+            with self.subTest(error=error):
+                self.run_and(reset_period, error)
+                self.assertEqual(self.period.status, "CANCELLED")
+                self.assertIn("Reset by operator", self.period.logs)
+
+    def test_a_new_start_on_the_same_row_is_left_alone(self):
+        def start_again(period):
+            ReductionPeriod.objects.filter(pk=period.pk).update(status="RUNNING", task_id="new-task", logs="new")
+
+        self.run_and(start_again)
+        self.assertEqual(
+            (self.period.status, self.period.task_id, self.period.logs, self.period.finished_at),
+            ("RUNNING", "new-task", "new", None),
+        )
+
+    def test_run_terminated_without_stop_is_failed(self):
+        self.run_and(lambda period: None)
+        self.assertEqual(self.period.status, "FAILED")
+        self.assertIn("[worker] The run was terminated.", self.period.logs)
+        self.assertIsNotNone(self.period.finished_at)
+
+    def test_a_real_sigterm_as_the_worker_gets_it(self):
+        from billiard.common import _shutdown_cleanup, _should_have_exited
+
+        self.addCleanup(_should_have_exited.__setitem__, 0, _should_have_exited[0])
+        before = signal.signal(signal.SIGTERM, _shutdown_cleanup)
+        self.addCleanup(signal.signal, signal.SIGTERM, before)
+
+        def stop_and_kill(period):
+            self.stop(period)
+            os.kill(os.getpid(), signal.SIGTERM)
+            for _ in range(1000):  # the handler runs between two bytecodes
+                pass
+
+        self.run_and(stop_and_kill)
+        self.assertEqual(self.period.status, "CANCELLED")
+
+
 class FlusherTests(TransactionTestCase):
     """Uses TransactionTestCase, not TestCase: the flush runs on a real background
     thread with its own DB connection, and a plain TestCase's uncommitted transaction
@@ -269,6 +359,16 @@ class FlusherTests(TransactionTestCase):
 
         self.period.refresh_from_db()
         self.assertEqual(self.period.logs, "from an earlier run\nnew line")
+
+    def test_flush_after_a_stop_does_not_overwrite_its_note(self):
+        handler, _progress, flusher = self._make_flusher_pair()
+        handler.lines.append("line one")
+        stop_period(ReductionPeriod.objects.get(pk=self.period.pk))
+        flusher.flush()
+        flusher.join(timeout=5)
+
+        self.period.refresh_from_db()
+        self.assertEqual(self.period.logs, "[manual] Cancelled by operator (stop).")
 
     def test_emit_throttles_flushes_within_the_interval(self):
         handler, _progress, flusher = self._make_flusher_pair()
