@@ -9,10 +9,25 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+## [2.5.2] - 2026-12-27
+
 - Fix astropy and ccdproc messages showing up twice in the log of a run, the second time as a `celery.redirected` warning whatever their level was.
+- Require pyobs-core 2.56.1. **Uncertainties (`UNCERT`) and flux errors (`fluxerr*`) of newly reduced frames get smaller**, they were too large before. Frames that are already reduced keep the old values. The warning about negative values, logged for every science frame, is gone.
+
+## [2.5.1] - 2026-12-27
+
 - Fix stopped runs going back to "running": the terminated task wrote its old status over the "cancelled" set by Stop. A run terminated for another reason is now marked as failed.
+
+## [2.5.0] - 2026-12-27
+
 - Add a read-only JSON API for the pyobs app (`/api/app/`, `/api/periods/`), with a Keycloak access token or a login. Requests to `/api/` without a login get a 401 instead of the login page.
+
+## [2.4.0] - 2026-12-27
+
 - Show how master calibration frames compare with those of other nights on the period page, and highlight deviating ones. Off until `level_history_limits` or `flat_history_limits` is set in a pipeline's period config. Requires pyobs-core 2.56.0.
+
+## [2.3.0] - 2026-12-26
+
 - Show raw calibration frames rejected by the reduction's level checks on the period page. Requires pyobs-core 2.55.0, which by default marks bad raw bias and dark frames invalid in the archive.
 
 ## [2.2.2] - 2026-10-04
