@@ -8,19 +8,39 @@ frame belongs to) are computed separately, from opposite reference points.
 from __future__ import annotations
 
 import datetime as dt
+from collections.abc import Iterator
+from contextlib import contextmanager
 from zoneinfo import ZoneInfo
 
 import astropy.units as u
 from astroplan import Observer
 from astropy.time import Time
+from astropy.utils import iers
 
 from reduction.models import Site
+
+
+@contextmanager
+def _bundled_iers() -> Iterator[None]:
+    """Use the IERS table bundled with astropy-iers-data, however old it is.
+
+    Otherwise astropy downloads a new one once the bundled table is more than 30 days old, which blocks or raises
+    if the server is slow or down, and that would stop Beat. An old table changes sunrise and sunset by less than
+    a second. Only set temporarily, so that the reductions keep using current tables.
+    """
+    with (
+        iers.conf.set_temp("auto_download", False),
+        iers.conf.set_temp("auto_max_age", None),
+        iers.conf.set_temp("iers_degraded_accuracy", "warn"),
+    ):
+        yield
 
 
 def _observer(site: Site) -> Observer:
     return Observer(latitude=site.lat * u.deg, longitude=site.lon * u.deg, timezone=site.timezone)
 
 
+@_bundled_iers()
 def get_next_turnover(site: Site, now: dt.datetime | None = None) -> dt.datetime:
     """Next Beat trigger time for a site, as a UTC-aware datetime."""
     now = now or dt.datetime.now(dt.timezone.utc)
@@ -38,6 +58,7 @@ def get_next_turnover(site: Site, now: dt.datetime | None = None) -> dt.datetime
     return t.to_datetime(timezone=dt.timezone.utc) + dt.timedelta(hours=site.delay_hours)
 
 
+@_bundled_iers()
 def get_period_label(site: Site, at: dt.datetime | None = None) -> dt.date:
     """The ReductionPeriod.date a trigger at `at` belongs to: the local calendar date of
     the most recent occurrence of the *opposite* reference point before `at`."""

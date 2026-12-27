@@ -9,6 +9,10 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+## [2.5.4] - 2026-12-27
+
+- Fix Beat stopping or hanging when the IERS server is down or slow: the turnover times now always use the table bundled with astropy-iers-data. Updated that table to 2026-12-21.
+
 ## [2.5.3] - 2026-12-27
 
 - Require pyobs-core 2.56.2, which fixes wrong uncertainties for integer raw frames without a master bias, if `DET-GAIN` is an integer.
