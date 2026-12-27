@@ -239,7 +239,7 @@ class LogTextTests(SimpleTestCase):
     def test_warnings_keep_the_lines_that_belong_to_them(self):
         stamp = "2026-12-25 15:00:00,000"
         kept = [f"{stamp} ERROR a: broken", "Traceback (most recent call last):", "  File x", "ValueError: no"]
-        end = [f"{stamp} WARNING a: hm", "Traceback (most recent call last):", "KeyError: 1", "[manual] Cancelled by operator (stop)."]
+        end = [f"{stamp} WARNING a: hm", "Traceback (most recent call last):", "KeyError: 1", "[worker] The run was terminated.", "[manual] Cancelled by operator (stop)."]
         text = "\n".join([f"{stamp} INFO a: fine", "  more of it", *kept, f"{stamp} INFO a: a WARNING in the text", "  more", *end])
         self.assertEqual(warning_lines(text), "\n".join(kept + end))
         # the traceback reduce_period adds by itself follows whatever was logged last

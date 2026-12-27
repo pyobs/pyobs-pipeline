@@ -44,6 +44,12 @@ def build_reduction_config(period: ReductionPeriod) -> dict:
     }
 
 
+def _own_run(period_id: int, task_id: str):
+    """The row of a run, as long as the run still owns it: Stop, Reset and a new Start change status
+    or task id, and from then on a dying task must not write over what they set."""
+    return ReductionPeriod.objects.filter(pk=period_id, task_id=task_id, status="RUNNING")
+
+
 class _Flusher:
     """Throttled, single-background-thread DB flush shared by _LogCollector and
     _ProgressCollector, both of which write to fields on the same ReductionPeriod row.
@@ -61,14 +67,15 @@ class _Flusher:
 
     FLUSH_INTERVAL = 2.0  # seconds, matches period_detail.html's poll interval
 
-    def __init__(self, period_id: int, get_fields) -> None:
+    def __init__(self, period_id: int, get_fields, task_id: str = "") -> None:
         self._period_id = period_id
+        self._task_id = task_id
         self._get_fields = get_fields  # callable() -> dict of ReductionPeriod fields to write
         self._last_flush = 0.0
         self._flush_thread: threading.Thread | None = None
 
     def _write(self, fields: dict) -> None:
-        ReductionPeriod.objects.filter(pk=self._period_id).update(**fields)
+        _own_run(self._period_id, self._task_id).update(**fields)
 
     def flush(self) -> None:
         # Skip this round if the previous flush is still in flight, rather than piling
@@ -182,7 +189,7 @@ def reduce_period(self, site_id: int, period_id: int) -> None:
     def get_fields() -> dict:
         return {"logs": handler.full_text, "progress": progress.data}
 
-    flusher = _Flusher(period.pk, get_fields)
+    flusher = _Flusher(period.pk, get_fields, period.task_id)
     handler = _LogCollector(period.logs, flusher)
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     progress = _ProgressCollector(flusher)
@@ -206,13 +213,21 @@ def reduce_period(self, site_id: int, period_id: int) -> None:
     except Exception:
         period.status = "FAILED"
         handler.lines.append(traceback.format_exc())
+    except BaseException:
+        # SIGTERM raises SystemExit here: Stop (which sets CANCELLED itself, see below) or a
+        # worker that is shut down. Without this, the row would stay RUNNING with nothing running.
+        period.status = "FAILED"
+        handler.lines.append("[worker] The run was terminated.")
+        raise
     finally:
         root_logger.removeHandler(handler)
         # Wait for any in-flight background flush before writing the final state --
         # otherwise it could complete after this save and clobber it back to stale,
         # incomplete logs/progress.
         flusher.join(timeout=5)
-        period.logs = handler.full_text
-        period.progress = progress.data
-        period.finished_at = dj_timezone.now()
-        period.save(update_fields=["status", "logs", "progress", "finished_at"])
+        _own_run(period.pk, period.task_id).update(
+            status=period.status,
+            logs=handler.full_text,
+            progress=progress.data,
+            finished_at=dj_timezone.now(),
+        )
