@@ -62,6 +62,18 @@ def reset_period(period: ReductionPeriod) -> None:
     period.save(update_fields=["status", "logs", "finished_at"])
 
 
+def fail_orphaned_periods() -> int:
+    """Mark all RUNNING periods as failed. Only for the start of the worker, when nothing can be running yet: it
+    assumes that there is only one worker. They are not restarted, a run that kills the worker would do so forever."""
+    orphaned = ReductionPeriod.objects.filter(status="RUNNING")
+    for period in orphaned:
+        period.status = "FAILED"
+        _append_log(period, "[worker] The run was killed together with the worker, e.g. by an update.")
+        period.finished_at = dj_timezone.now()
+        period.save(update_fields=["status", "logs", "finished_at"])
+    return len(orphaned)
+
+
 def restart_period(period: ReductionPeriod) -> ReductionPeriod:
     """Stop (if RUNNING) or reset (if QUEUED) the current row, then start a fresh row
     for the same site+date. The old row is kept for its log history."""

@@ -2632,7 +2632,7 @@ wheels = [
 
 [[package]]
 name = "pyobs-core"
-version = "2.56.2"
+version = "2.58.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
@@ -2651,9 +2651,9 @@ dependencies = [
     { name = "slixmpp" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/22/bb/08a22fb304ec18a1ba76fcd6a0c201a1106e3a3c23144d46a4cfdb543484/pyobs_core-2.56.2.tar.gz", hash = "sha256:902e8ffb2cf0f7665b315ba1379c3fdaa26ff87e5d563295c7184bf2b9fd332d", size = 555799, upload-time = "2026-12-27T02:00:36.077Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0d/9d/6fc84c553565bc74ca31078b307822a9b574a8f0b238fd22ed7852a9ed4e/pyobs_core-2.58.2.tar.gz", hash = "sha256:0c67033e8c72ea1d61827e4c1fc4d9883d6b8202a9c20e8f7234bbfb4d894a91", size = 561068, upload-time = "2026-12-28T16:43:37.968Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e3/44/90368f33cf1fa4cb4ef7dcdc1dd4c4f97bb1ff934849e5e402d373888bb8/pyobs_core-2.56.2-py3-none-any.whl", hash = "sha256:314e64480c5080c076204f650f66728d66de42f10d929ec56a42500ebbb06ec3", size = 812409, upload-time = "2026-12-27T02:00:34.503Z" },
+    { url = "https://files.pythonhosted.org/packages/0e/82/8c075bd88c3382474700125c15cdca4e4ec9429a5a7047c5ac8f68560b24/pyobs_core-2.58.2-py3-none-any.whl", hash = "sha256:25255c706826c07270353fa00865184c12aa6c59d87004e99bdcc7c99f86ff3a", size = 819471, upload-time = "2026-12-28T16:43:36.178Z" },
 ]
 
 [package.optional-dependencies]
@@ -2686,7 +2686,7 @@ full = [
 
 [[package]]
 name = "pyobs-pipeline"
-version = "2.5.4"
+version = "2.5.5"
 source = { editable = "." }
 dependencies = [
     { name = "astroplan" },
@@ -2712,7 +2712,7 @@ requires-dist = [
     { name = "django", specifier = ">=5.2" },
     { name = "gunicorn", specifier = ">=23.0" },
     { name = "pyobs-auth", specifier = ">=2.1.0" },
-    { name = "pyobs-core", extras = ["full"], specifier = ">=2.56.2" },
+    { name = "pyobs-core", extras = ["full"], specifier = ">=2.58.2" },
     { name = "redis", specifier = ">=5.2" },
     { name = "whitenoise", specifier = ">=6.8" },
 ]

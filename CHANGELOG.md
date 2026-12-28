@@ -9,6 +9,10 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+- Fix runs staying "running" forever after the worker was killed, e.g. by an update: they are marked as failed when the worker starts. They have to be restarted by hand.
+- Add `manage.py check_idle`, which exits with code 75 while a reduction is running, as a pre-update command for Watchtower.
+- Require pyobs-core 2.58.2, which clips outliers when raw frames are combined into a master bias, dark or flat. Before, a single bad frame shifted the whole master.
+
 ## [2.5.4] - 2026-12-27
 
 - Fix Beat stopping or hanging when the IERS server is down or slow: the turnover times now always use the table bundled with astropy-iers-data. Updated that table to 2026-12-21.
