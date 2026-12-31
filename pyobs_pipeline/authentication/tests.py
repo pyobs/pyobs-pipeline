@@ -1,5 +1,10 @@
+from io import StringIO
+
+from django.conf import settings as django_settings
+from django.contrib.auth.hashers import make_password
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.core.management import call_command
+from django.test import TestCase, override_settings
 
 from pyobs_pipeline.authentication.keycloak import resolve_user
 from pyobs_pipeline.authentication.models import KeycloakIdentity
@@ -57,3 +62,55 @@ class ResolveUserTests(TestCase):
     def test_falls_back_to_sub_as_username_without_preferred_username(self):
         user = resolve_user({"sub": "sub-6", "email": "no-username@example.org"})
         self.assertEqual(user.username, "sub-6")
+
+
+# Enough for Keycloak to count as configured; nothing here talks to it.
+_KEYCLOAK = {
+    **django_settings.PYOBS_AUTH,
+    "SERVER_URL": "https://keycloak.example.org",
+    "REALM": "pyobs",
+    "CLIENT_ID": "pipeline",
+    "REDIRECT_URI": "https://pipeline.example.org/accounts/keycloak/callback/",
+    "PASSWORD_LOGIN": "",
+}
+
+
+@override_settings(
+    PYOBS_AUTH=_KEYCLOAK, ADMIN_USERNAME="test-admin", ADMIN_PASSWORD_HASH=make_password("secret")
+)
+class PasswordLoginTests(TestCase):
+    """Local passwords are off once Keycloak is configured, see pyobs_auth.backends."""
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser("test-admin", password="secret")
+        self.credentials = {"username": "test-admin", "password": "secret"}
+
+    def assertLoggedIn(self, expected, client=None):
+        self.assertEqual("_auth_user_id" in (client or self.client).session, expected)
+
+    def test_login_page_refuses_the_password_and_hides_the_form(self):
+        self.client.post("/login/", self.credentials)
+        self.assertLoggedIn(False)
+        page = self.client.get("/login/")
+        self.assertNotContains(page, 'name="password"')
+        self.assertContains(page, "emergency_link")
+
+    def test_login_page_accepts_the_password_without_keycloak(self):
+        with override_settings(PYOBS_AUTH={**_KEYCLOAK, "SERVER_URL": ""}):
+            self.assertContains(self.client.get("/login/"), 'name="password"')
+            self.client.post("/login/", self.credentials)
+        self.assertLoggedIn(True)
+
+    def test_password_session_ends_when_keycloak_is_configured(self):
+        with override_settings(PYOBS_AUTH={**_KEYCLOAK, "SERVER_URL": ""}):
+            self.client.post("/login/", self.credentials)
+            self.assertEqual(self.client.get("/").status_code, 200)
+        self.assertEqual(self.client.get("/").status_code, 302)
+
+    def test_emergency_link_logs_in(self):
+        out = StringIO()
+        call_command("emergency_link", username="test-admin", stdout=out)
+        path = "/accounts/keycloak/emergency/" + out.getvalue().split("/emergency/")[1].strip()
+        self.client.post(path)
+        self.assertEqual(self.client.get("/").status_code, 200)
+        self.assertEqual(self.client.post(path).status_code, 403)

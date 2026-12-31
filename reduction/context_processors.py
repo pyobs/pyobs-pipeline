@@ -2,6 +2,7 @@ import tomllib
 
 from django.conf import settings
 from django.templatetags.static import static
+from pyobs_auth import password_login_enabled
 
 # Cached for the life of the process: this app runs straight from source via uv, no
 # installed distribution to read an importlib.metadata entry from -- pyproject.toml
@@ -33,6 +34,7 @@ def keycloak_login(request):
     # modules/context_processors.py.
     pyobs_auth_settings = getattr(settings, "PYOBS_AUTH", {})
     return {
+        "password_login": password_login_enabled(),
         "keycloak_login_enabled": bool(pyobs_auth_settings.get("SERVER_URL")),
         "keycloak_idp_hint": pyobs_auth_settings.get("IDP_HINT", ""),
         "keycloak_idp_label": pyobs_auth_settings.get("IDP_LABEL", ""),

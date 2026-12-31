@@ -36,6 +36,14 @@ MIDDLEWARE = [
     "reduction.middleware.LoginRequiredMiddleware",
 ]
 
+# Local passwords are accepted only where Keycloak is not configured, see PASSWORD_LOGIN in PYOBS_AUTH.
+# `manage.py emergency_link` prints a one-time login link for when Keycloak is down.
+AUTHENTICATION_BACKENDS = [
+    "pyobs_auth.backends.PasswordBackend",
+    "pyobs_auth.backends.KeycloakBackend",
+]
+PYOBS_AUTH_LOGIN_BACKEND = "pyobs_auth.backends.KeycloakBackend"
+
 ROOT_URLCONF = "pyobs_pipeline.urls"
 
 TEMPLATES = [
@@ -98,15 +106,14 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Single-user credentials — set ADMIN_PASSWORD_HASH in local_settings.py:
 #   uv run python -c "from django.contrib.auth.hashers import make_password; print(make_password('yourpassword'))"
-# Break-glass fallback once Keycloak (below) is configured — kept working rather than removed,
-# since it's the only way in if Keycloak itself is unreachable.
+# The password is not used once Keycloak (below) is configured, see PASSWORD_LOGIN there. The username
+# still names the account that `manage.py emergency_link` logs into.
 ADMIN_USERNAME = "admin"
 ADMIN_PASSWORD_HASH = ""
 
-# Keycloak login (optional addon on top of the shared admin/password login above, not a
-# replacement - leave SERVER_URL unset to disable it entirely; the login page won't show the
-# button either). Authorization is the REQUIRED_GROUPS claims gate below (Keycloak group
-# membership) - see pyobs-core's specs/design/shared-authz-keycloak.md and this repo's
+# Keycloak login (optional, replaces the shared admin/password login above - leave SERVER_URL unset
+# to disable it entirely; the login page won't show the button either). Authorization is the
+# REQUIRED_GROUPS claims gate below (Keycloak group membership) - see pyobs-core's specs/design/shared-authz-keycloak.md and this repo's
 # specs/plans/2026-09-13-keycloak-login.md.
 PYOBS_AUTH = {
     "SERVER_URL": "",
@@ -128,6 +135,8 @@ PYOBS_AUTH = {
     # No local activation gate to layer on top of REQUIRED_GROUPS - unlike web-admin, pipeline
     # has no Django-admin-backed activation UI, so this stays False (the default).
     "ENFORCE_LOCAL_ACTIVE": False,
+    # Local passwords: empty = only without Keycloak, or 1/0 to decide it here
+    "PASSWORD_LOGIN": "",
 }
 
 # Celery / Redis
@@ -161,6 +170,7 @@ if os.environ.get("KEYCLOAK_REQUIRED_GROUPS"):
     PYOBS_AUTH["REQUIRED_GROUPS"] = [
         group.strip() for group in os.environ["KEYCLOAK_REQUIRED_GROUPS"].split(",") if group.strip()
     ]
+PYOBS_AUTH["PASSWORD_LOGIN"] = os.environ.get("PASSWORD_LOGIN", PYOBS_AUTH["PASSWORD_LOGIN"])
 CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL", CELERY_BROKER_URL)
 MAX_BACKFILL_DAYS = int(os.environ.get("MAX_BACKFILL_DAYS", MAX_BACKFILL_DAYS))
 

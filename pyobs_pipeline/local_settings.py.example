@@ -26,7 +26,7 @@ ALLOWED_HOSTS = ["your-hostname-or-ip"]
 ADMIN_USERNAME = "admin"
 ADMIN_PASSWORD_HASH = ""
 
-# Keycloak login (optional addon on top of the admin/password login above, not a replacement --
+# Keycloak login (optional, replaces the admin/password login above once it is configured --
 # leave SERVER_URL unset/empty to disable it entirely; the login page won't show the button
 # either).
 # PYOBS_AUTH = {

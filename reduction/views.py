@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from pyobs.object import get_class_from_string
+from pyobs_auth import password_login_enabled
 from reduction.forms import PipelineForm, SiteForm, SitePipelineForm
 from reduction.models import Pipeline, PipelineStep, ReductionPeriod, Site, SitePipeline
 from reduction.period_actions import PeriodActionError, reset_period, restart_period, start_period, stop_period
@@ -21,7 +22,7 @@ from reduction.turnover import get_next_turnover
 
 def login_view(request):
     error = False
-    if request.method == "POST":
+    if request.method == "POST" and password_login_enabled():
         username = request.POST.get("username", "")
         password = request.POST.get("password", "")
         if (
@@ -29,12 +30,8 @@ def login_view(request):
             and settings.ADMIN_PASSWORD_HASH
             and check_password(password, settings.ADMIN_PASSWORD_HASH)
         ):
-            request.session["authenticated"] = True
-            request.session["username"] = username
-            # Also a real django.contrib.auth login, so the same shared credential works
-            # anywhere request.user is checked (e.g. the Keycloak session-refresh middleware's
-            # AuthenticationMiddleware dependency), not just via the session["authenticated"]
-            # flag. The matching superuser User is normally already synced by
+            # A real django.contrib.auth login, like the ones through Keycloak. The matching
+            # superuser User is normally already synced by
             # pyobs_pipeline.authentication.admin_sync (post_migrate signal, same mechanism as
             # web-admin/archive/portal) - get_or_create here is just a safety net for a fresh
             # install that hasn't run `migrate` since ADMIN_PASSWORD_HASH was set.
@@ -47,7 +44,7 @@ def login_view(request):
                     "password": settings.ADMIN_PASSWORD_HASH,
                 },
             )
-            auth_login(request, admin_user, backend="django.contrib.auth.backends.ModelBackend")
+            auth_login(request, admin_user, backend="pyobs_auth.backends.PasswordBackend")
             return redirect(request.POST.get("next") or "/")
         error = True
     return render(
@@ -59,8 +56,7 @@ def login_view(request):
 
 def logout_view(request):
     if request.method == "POST":
-        # auth_logout() flushes the session itself (clearing session["authenticated"] along
-        # with request.user) - no separate request.session.flush() needed.
+        # flushes the session itself, no separate request.session.flush() needed
         auth_logout(request)
     return redirect("/login/")
 
