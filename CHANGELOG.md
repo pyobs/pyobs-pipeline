@@ -9,6 +9,13 @@ Entries for releases before this file existed were generated from commit subject
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-31
+
+- Fix open redirect: `next` is only followed after login if it stays on the same host. Before, a prepared link could send users to another site.
+- Where Keycloak is configured, local passwords are refused. If Keycloak is down, `manage.py emergency_link` prints a one-time login link. `PASSWORD_LOGIN=1` keeps the passwords. Everyone has to log in once more after the update. Needs pyobs-auth 2.4.0.
+
+## [2.5.5] - 2026-12-28
+
 - Fix runs staying "running" forever after the worker was killed, e.g. by an update: they are marked as failed when the worker starts. They have to be restarted by hand.
 - Add `manage.py check_idle`, which exits with code 75 while a reduction is running, as a pre-update command for Watchtower.
 - Require pyobs-core 2.58.2, which clips outliers when raw frames are combined into a master bias, dark or flat. Before, a single bad frame shifted the whole master.

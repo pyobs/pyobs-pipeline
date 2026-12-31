@@ -39,6 +39,24 @@ class LoginRequiredTests(TestCase):
         self.assertContains(response, "Invalid username or password")
 
 
+@override_settings(ADMIN_USERNAME="admin", ADMIN_PASSWORD_HASH=TEST_PASSWORD_HASH)
+class LoginNextTests(TestCase):
+    def test_login_only_redirects_to_local_targets(self):
+        for next_url, expected in [
+            ("/periods/?page=2&q=a", "/periods/?page=2&q=a"),
+            ("", "/"),
+            ("https://evil.example.org/", "/"),
+            ("//evil.example.org/", "/"),
+            ("/\\evil.example.org/", "/"),
+        ]:
+            with self.subTest(next_url):
+                response = self.client.post(
+                    reverse("login"), {"username": "admin", "password": "testpass", "next": next_url}
+                )
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(response["Location"], expected)
+
+
 class LoginCsrfOriginTests(TestCase):
     """Regression test for the prod login failure: served behind a TLS-terminating
     proxy, the browser posts with `Origin: https://<host>` while Django sees plain

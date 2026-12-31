@@ -67,10 +67,8 @@ class BearerAuthMiddleware:
 
 
 class LoginRequiredMiddleware:
-    """Two independent logins share this gate: the shared admin/password account (a plain
-    session["authenticated"] flag - also, since reduction.views.login_view, a real
-    django.contrib.auth login) and Keycloak (a real django.contrib.auth User, via request.user -
-    AuthenticationMiddleware must run before this)."""
+    """Everything needs a login, by password (only without Keycloak), Keycloak or emergency link. All
+    are django.contrib.auth logins, so AuthenticationMiddleware must run before this."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -78,8 +76,7 @@ class LoginRequiredMiddleware:
     def __call__(self, request):
         if getattr(request, "_bearer_authenticated", False) or request.path_info == PUBLIC_API_PATH:
             return self.get_response(request)
-        authenticated = request.session.get("authenticated") or request.user.is_authenticated
-        if not authenticated:
+        if not request.user.is_authenticated:
             exempt = request.path_info.startswith("/login/") or request.path_info.startswith(
                 "/accounts/keycloak/"
             )

@@ -15,13 +15,13 @@ containers by ``docker-compose.yml`` — see ``pyobs_pipeline/settings.py`` for 
 
 ``ADMIN_USERNAME`` (default: ``admin``), ``ADMIN_PASSWORD_HASH`` (no default — required)
     The single admin account this app is logged into with. See :doc:`installation` for how to
-    generate the hash, and the ``$``-escaping gotcha under Docker Compose specifically. Stays
-    available as a break-glass fallback even once Keycloak (below) is configured.
+    generate the hash, and the ``$``-escaping gotcha under Docker Compose specifically. The
+    password is not used once Keycloak (below) is configured, see ``PASSWORD_LOGIN``.
 
 ``KEYCLOAK_SERVER_URL`` (no default — Keycloak login disabled when unset)
     Base URL of the shared Keycloak instance, e.g. ``https://keycloak.example.org``. Leave unset
     to keep the app on admin/password-only login; the login page won't show a Keycloak button
-    either. An optional *addon* to the admin account above, never a replacement for it.
+    either. Once configured it replaces the password of the admin account above.
 
 ``KEYCLOAK_CLIENT_ID`` (default: ``pipeline``), ``KEYCLOAK_CLIENT_SECRET`` (no default)
     This deployment's registered Keycloak client (confidential client, same realm as
@@ -40,6 +40,11 @@ containers by ``docker-compose.yml`` — see ``pyobs_pipeline/settings.py`` for 
 ``KEYCLOAK_REQUIRED_GROUPS`` (default: ``/pyobs-pipeline``)
     Comma-separated Keycloak realm group path(s); only members are authorized to log in. Create
     the group (and add people to it) in the Keycloak admin console before anyone tries.
+
+``PASSWORD_LOGIN`` (default: empty)
+    Whether local passwords are accepted. Empty: only while Keycloak is not configured. ``1`` or
+    ``0`` decides it either way. If Keycloak is down, ``manage.py emergency_link``
+    on the server prints a login link that works once.
 
 ``CELERY_BROKER_URL`` (default: ``redis://redis:6379/0``)
     Redis connection for Celery. ``redis`` is the Compose service name, not ``localhost`` —
