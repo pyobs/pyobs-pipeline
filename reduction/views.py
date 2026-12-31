@@ -7,12 +7,12 @@ from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.hashers import check_password
 from django.contrib.auth.models import User
 from django.db.models import Max
-from django.http import JsonResponse
+from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from pyobs.object import get_class_from_string
-from pyobs_auth import password_login_enabled
+from pyobs_auth import password_login_enabled, safe_next_url
 from reduction.forms import PipelineForm, SiteForm, SitePipelineForm
 from reduction.models import Pipeline, PipelineStep, ReductionPeriod, Site, SitePipeline
 from reduction.period_actions import PeriodActionError, reset_period, restart_period, start_period, stop_period
@@ -45,7 +45,7 @@ def login_view(request):
                 },
             )
             auth_login(request, admin_user, backend="pyobs_auth.backends.PasswordBackend")
-            return redirect(request.POST.get("next") or "/")
+            return HttpResponseRedirect(safe_next_url(request, request.POST.get("next"), "/"))
         error = True
     return render(
         request,
